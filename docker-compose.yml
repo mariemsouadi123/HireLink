@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: hirelink_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: hirelink
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: rootpass
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - hirelink-network
+
+  backend:
+    build:
+      context: ./Hirelink_backend
+    container_name: hirelink-backend
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_NAME: hirelink
+      DB_USER: hirelink_user
+      DB_PASSWORD: hirelink_pass
+    ports:
+      - "8000:8000"
+    networks:
+      - hirelink-network
+
+  frontend:
+    build:
+      context: ./hirelink-frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://backend:8000/api
+    container_name: hirelink-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3001:3001"
+    networks:
+      - hirelink-network
+
+volumes:
+  db_data:
+
+networks:
+  hirelink-network:
+    driver: bridge
